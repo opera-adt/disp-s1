@@ -16,6 +16,7 @@ from dolphin.utils import full_suffix
 from dolphin.workflows.config import UnwrapOptions
 from osgeo import gdal
 from shapely.geometry import LinearRing, MultiPolygon, Polygon
+from shapely.geometry.polygon import orient
 from tqdm.contrib.concurrent import thread_map
 
 logger = logging.getLogger(__name__)
@@ -206,11 +207,31 @@ def extract_footprint(raster_path: PathOrStr, simplify_tolerance: float = 0.0) -
         simplify=simplify_tolerance,
     )
 
-    # Get rectangular footprint
-    footprint_geom = shapely.from_wkt(wkt).minimum_rotated_rectangle
+    # Get rectangular footprint. GDAL's ring jumps from ~+180 to ~-180 when the
+    # raster crosses the antimeridian, so unwrap to a continuous 0-360 range
+    # *before* the rectangle; otherwise it spans ~358 deg the long way round.
+    footprint_geom = _unwrap_antimeridian(
+        shapely.from_wkt(wkt)
+    ).minimum_rotated_rectangle
 
     # Split on antimeridian and return the WKT string
     return split_on_antimeridian(footprint_geom).wkt
+
+
+def _unwrap_antimeridian(geometry: Polygon | MultiPolygon) -> Polygon:
+    """Make longitudes continuous (0-360) if `geometry` straddles +-180.
+
+    Returns the convex hull of all vertices; unchanged if there is no crossing.
+    """
+    import shapely
+
+    coords = shapely.get_coordinates(geometry)
+    x = coords[:, 0]
+    if not (x.max() - x.min() > 180.0):
+        return geometry
+    coords = coords.copy()
+    coords[:, 0] = np.where(x < 0, x + 360.0, x)
+    return shapely.MultiPoint(coords).convex_hull
 
 
 def split_on_antimeridian(geometry: Polygon | MultiPolygon) -> MultiPolygon:
@@ -266,7 +287,8 @@ def split_on_antimeridian(geometry: Polygon | MultiPolygon) -> MultiPolygon:
         x_wrapped_minus_360 = np.asarray(x) - 360
         polys[polygon_count] = Polygon(zip(x_wrapped_minus_360, y))
 
-    return MultiPolygon(polys)
+    # CMR requires counter-clockwise exterior rings
+    return MultiPolygon([orient(p, 1.0) for p in polys])
 
 
 def _convert_meters_to_radians(timeseries_paths: Sequence[Path]) -> list[Path]:

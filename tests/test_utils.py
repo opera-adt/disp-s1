@@ -12,6 +12,7 @@ from disp_s1._utils import (
     METERS_TO_RADIANS,
     _convert_meters_to_radians,
     _create_correlation_images,
+    _unwrap_antimeridian,
     _update_snaphu_conncomps,
     _update_spurt_conncomps,
     extract_footprint,
@@ -338,3 +339,48 @@ def test_dateline_crossing():
     assert (
         multipoly.area < 0.1 * polygon.area
     )  # Original failing case had area of hundreds
+
+
+def test_footprint_antimeridian_frame_21518():
+    """Footprint of an antimeridian frame must be CMR-friendly (no slivers).
+
+    Corners of frame 21518 (Aleutians), as GDAL emits them: the ring jumps
+    from ~+177 to ~-180. Taking the rectangle on this wrapped ring used to give
+    a lopsided pair of polygons that CMR filtered out.
+    """
+    frame = shapely.Polygon(
+        [
+            (176.495972, 52.445345),
+            (180.0, 52.946606),
+            (-179.864033, 52.959876),
+            (-179.488695, 51.43482),
+            (180.0, 51.38749),
+            (176.989188, 50.932763),
+        ]
+    )
+    true_extent = shapely.Polygon(
+        [
+            (176.495972, 52.445345),
+            (180.135967, 52.959876),
+            (180.511305, 51.43482),
+            (176.989188, 50.932763),
+        ]
+    )
+    rect = _unwrap_antimeridian(frame).minimum_rotated_rectangle
+    multipoly = split_on_antimeridian(rect)
+
+    assert len(multipoly.geoms) == 2
+    assert multipoly.is_valid
+    for poly in multipoly.geoms:
+        xmin, _, xmax, _ = poly.bounds
+        assert -180.0 <= xmin and xmax <= 180.0
+        assert poly.exterior.is_ccw
+    # Total area matches the unsplit rectangle (nothing lost in the split)
+    assert multipoly.area == pytest.approx(rect.area, rel=1e-6)
+    # Footprint covers the data: shift the west part (lon<0) back by +360
+    parts = [
+        shapely.affinity.translate(g, xoff=360.0) if g.bounds[2] <= 0 else g
+        for g in multipoly.geoms
+    ]
+    covered = shapely.unary_union(parts)
+    assert true_extent.difference(covered).area < 0.01 * true_extent.area

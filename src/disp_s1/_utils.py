@@ -174,10 +174,10 @@ def extract_footprint(raster_path: PathOrStr, simplify_tolerance: float = 0.0) -
     raster_path : str
         Path to the input raster file.
     simplify_tolerance : float, optional
-        Tolerance for simplification of the convex hull before taking the
-        minimum rotated rectangle. Default is 0.0 (no simplification): the
-        rectangle is defined by the hull's extreme points, and simplifying pulls
-        them inward, shrinking the box below the data.
+        Tolerance (in the raster's CRS units) for simplification of the convex
+        hull before taking the minimum rotated rectangle. Default is 0.0 (no
+        simplification): the rectangle is defined by the hull's extreme points,
+        and simplifying pulls them inward, shrinking the box below the data.
 
     Returns
     -------
@@ -196,23 +196,38 @@ def extract_footprint(raster_path: PathOrStr, simplify_tolerance: float = 0.0) -
 
     import shapely
     from osgeo import gdal
+    from pyproj import CRS, Transformer
 
-    # Extract the footprint as WKT string (don't save)
+    # Take the convex hull in the raster's own CRS. Asking `gdal.Footprint` to
+    # reproject (`dstSRS="EPSG:4326"`) mishandles rasters crossing the antimeridian:
+    # it clips the footprint near +-180 and loses part of the data, so the box
+    # covered only ~50% of the valid pixels for such frames.
     wkt = gdal.Footprint(
         None,
         fspath(raster_path),
         format="WKT",
-        dstSRS="EPSG:4326",
         convexHull=True,
         simplify=simplify_tolerance,
     )
+    hull = shapely.from_wkt(wkt)
 
-    # Get rectangular footprint. GDAL's ring jumps from ~+180 to ~-180 when the
-    # raster crosses the antimeridian, so unwrap to a continuous 0-360 range
-    # *before* the rectangle; otherwise it spans ~358 deg the long way round.
-    footprint_geom = _unwrap_antimeridian(
-        shapely.from_wkt(wkt)
-    ).minimum_rotated_rectangle
+    ds = gdal.Open(fspath(raster_path))
+    src_crs = CRS.from_wkt(ds.GetProjection())
+    ds = None
+    if src_crs != CRS.from_epsg(4326):
+        # Densify so the edges follow the (curved) projected boundary after
+        # reprojecting, then transform with pyproj (continuous across +-180).
+        step = 0.01 if src_crs.is_geographic else 2000.0
+        transformer = Transformer.from_crs(src_crs, 4326, always_xy=True)
+        hull = shapely.transform(
+            hull.segmentize(step),
+            lambda c: np.c_[transformer.transform(c[:, 0], c[:, 1])],
+        )
+
+    # Get rectangular footprint. The reprojected ring jumps from ~+180 to ~-180
+    # when the raster crosses the antimeridian, so unwrap to a continuous 0-360
+    # range *before* the rectangle; otherwise it spans ~358 deg the long way round.
+    footprint_geom = _unwrap_antimeridian(hull).minimum_rotated_rectangle
 
     # Split on antimeridian and return the WKT string
     return split_on_antimeridian(footprint_geom).wkt

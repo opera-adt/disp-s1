@@ -384,3 +384,57 @@ def test_footprint_antimeridian_frame_21518():
     ]
     covered = shapely.unary_union(parts)
     assert true_extent.difference(covered).area < 0.01 * true_extent.area
+
+
+def test_extract_footprint_utm_antimeridian_covers_data(tmp_path):
+    """A UTM raster crossing +-180 must be fully covered by its footprint.
+
+    Mimics frames like F07883 (UTM zone 60N, Aleutians): a diagonal band of valid
+    pixels straddling the antimeridian. Letting ``gdal.Footprint`` reproject the
+    hull to EPSG:4326 clips/wraps it near +-180, so the rectangle covered only
+    ~40-90% of the valid pixels. The hull is now taken in the raster's CRS.
+    """
+    from pyproj import CRS, Transformer
+
+    epsg = 32660
+    res = 1000.0
+    ny, nx = 60, 220
+    x0, y0 = 600_000.0, 5_730_000.0  # lon ~178.3E, lat ~51.7N, top-left
+    arr = np.zeros((ny, nx), dtype="uint8")
+    rr, cc = np.mgrid[0:ny, 0:nx]
+    arr[np.abs(rr - 0.25 * cc - 8) < 8] = 1  # tilted band, crosses lon=180
+
+    tif = tmp_path / "utm_antimeridian.tif"
+    io.write_arr(
+        arr=arr,
+        output_name=tif,
+        geotransform=(x0, res, 0.0, y0, 0.0, -res),
+        projection=CRS.from_epsg(epsg).to_wkt(),
+        dtype="uint8",
+        nodata=0,
+    )
+
+    vy, vx = np.where(arr)
+    x = x0 + (vx + 0.5) * res
+    y = y0 - (vy + 0.5) * res
+    lon, lat = Transformer.from_crs(epsg, 4326, always_xy=True).transform(x, y)
+    assert (lon > 0).any()
+    assert (lon < 0).any()  # the data really straddles the antimeridian
+
+    multipoly = from_wkt(extract_footprint(tif))
+    assert multipoly.is_valid
+    assert len(multipoly.geoms) == 2
+    for poly in multipoly.geoms:
+        xmin, _, xmax, _ = poly.bounds
+        assert -180.0 <= xmin
+        assert xmax <= 180.0
+        assert poly.exterior.is_ccw
+
+    # Compare in continuous longitude (shift the western part by +360)
+    lon_c = np.where(lon < 0, lon + 360.0, lon)
+    parts = [
+        shapely.affinity.translate(p, xoff=360.0) if p.bounds[2] <= 0 else p
+        for p in multipoly.geoms
+    ]
+    covered = shapely.unary_union(parts)
+    assert shapely.contains_xy(covered, lon_c, lat).all()

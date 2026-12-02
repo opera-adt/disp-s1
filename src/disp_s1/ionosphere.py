@@ -169,6 +169,7 @@ def parse_cslc_date(filename: Path | str) -> str:
 
     pattern = (
         r"OPERA_L2_(COMPRESSED-)?CSLC-S1_"
+        r"(F\d{5}_)?"
         r"(?P<burst_id>[Tt]\d{3}[-_]\d{6}[-_][Ii][Ww]\d)[-_]"
         r"(?P<acquisition_ts>\d{8}(T\d{6}Z)?)_.*"
     )

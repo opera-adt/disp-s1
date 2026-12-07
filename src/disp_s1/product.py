@@ -1680,13 +1680,11 @@ def _create_grid_mapping(
     dset.attrs.update(crs.to_cf())
     # Also add the GeoTransform
     gt_string = " ".join([str(x) for x in gt])
-    dset.attrs.update(
-        {
-            "GeoTransform": gt_string,
-            "units": "unitless",
-            "long_name": "Dummy variable with geo-referencing metadata in attributes",
-        }
-    )
+    dset.attrs.update({
+        "GeoTransform": gt_string,
+        "units": "unitless",
+        "long_name": "Dummy variable with geo-referencing metadata in attributes",
+    })
 
     return dset
 

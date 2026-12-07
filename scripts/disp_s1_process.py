@@ -468,13 +468,11 @@ def reformat_stack_custom(
         for d in QUALITY_DATASETS
         if d != "water_mask" and str(d) not in drop_vars
     ]
-    ds_remaining = ds[remaining_dsets].chunk(
-        {
-            "time": out_shard_dict["time"],
-            "y": process_chunk_dict["y"],
-            "x": process_chunk_dict["x"],
-        }
-    )
+    ds_remaining = ds[remaining_dsets].chunk({
+        "time": out_shard_dict["time"],
+        "y": process_chunk_dict["y"],
+        "x": process_chunk_dict["x"],
+    })
     da_temp_coh = ds.temporal_coherence[::15]
     avg_coherence = da_temp_coh.shape[0] / (1.0 / da_temp_coh).sum(
         dim="time", skipna=False, min_count=1
@@ -593,16 +591,14 @@ def add_velocity_to_zarr(zarr_path: str, weight_by_coherence: bool = True) -> No
     print("Estimating velocity with dolphin...")
     vel = np.array(estimate_velocity(x_arr, disp, weight_stack))
 
-    ds_out = xr.Dataset(
-        {
-            "velocity": xr.DataArray(
-                vel.astype(np.float32),
-                dims=("y", "x"),
-                coords={"y": ds.y, "x": ds.x},
-                attrs={"units": "m/yr", "long_name": "Linear LOS velocity"},
-            ),
-        }
-    )
+    ds_out = xr.Dataset({
+        "velocity": xr.DataArray(
+            vel.astype(np.float32),
+            dims=("y", "x"),
+            coords={"y": ds.y, "x": ds.x},
+            attrs={"units": "m/yr", "long_name": "Linear LOS velocity"},
+        ),
+    })
 
     encoding = {"velocity": {"compressors": [], "chunks": (256, 256)}}
     ds_out.to_zarr(zarr_path, mode="a", consolidated=False, encoding=encoding)

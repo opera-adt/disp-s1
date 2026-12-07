@@ -882,9 +882,9 @@ def process_product(
     ref_date, secondary_date = get_dates(output_name)[:2]
     # The reference one could be compressed, or real
     # Also possible to have multiple compressed files with same reference date
-    ref_slc_files = date_to_cslc_files[(ref_date,)]
+    ref_slc_files = date_to_cslc_files[ref_date,]
     logger.info(f"Found {len(ref_slc_files)} for reference date {ref_date}")
-    secondary_slc_files = date_to_cslc_files[(secondary_date,)]
+    secondary_slc_files = date_to_cslc_files[secondary_date,]
     logger.info(f"Found {len(secondary_slc_files)} for secondary date {secondary_date}")
 
     product.create_output_product(

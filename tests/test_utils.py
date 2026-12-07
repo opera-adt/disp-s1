@@ -348,24 +348,20 @@ def test_footprint_antimeridian_frame_21518():
     from ~+177 to ~-180. Taking the rectangle on this wrapped ring used to give
     a lopsided pair of polygons that CMR filtered out.
     """
-    frame = shapely.Polygon(
-        [
-            (176.495972, 52.445345),
-            (180.0, 52.946606),
-            (-179.864033, 52.959876),
-            (-179.488695, 51.43482),
-            (180.0, 51.38749),
-            (176.989188, 50.932763),
-        ]
-    )
-    true_extent = shapely.Polygon(
-        [
-            (176.495972, 52.445345),
-            (180.135967, 52.959876),
-            (180.511305, 51.43482),
-            (176.989188, 50.932763),
-        ]
-    )
+    frame = shapely.Polygon([
+        (176.495972, 52.445345),
+        (180.0, 52.946606),
+        (-179.864033, 52.959876),
+        (-179.488695, 51.43482),
+        (180.0, 51.38749),
+        (176.989188, 50.932763),
+    ])
+    true_extent = shapely.Polygon([
+        (176.495972, 52.445345),
+        (180.135967, 52.959876),
+        (180.511305, 51.43482),
+        (176.989188, 50.932763),
+    ])
     rect = _unwrap_antimeridian(frame).minimum_rotated_rectangle
     multipoly = split_on_antimeridian(rect)
 

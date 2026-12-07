@@ -79,16 +79,14 @@ def _get_table_data(hdf5_path: Filename):
         desc = desc if desc else b"No description"
         units = item.attrs.get("units", b"")
 
-        table_data.append(
-            {
-                "Name": name,
-                "Group": _pretty_group_name(name),
-                "Type": dtype_str,
-                "Shape": shape_str,
-                "Units": _to_str(units),
-                "Description": _to_str(desc),
-            }
-        )
+        table_data.append({
+            "Name": name,
+            "Group": _pretty_group_name(name),
+            "Type": dtype_str,
+            "Shape": shape_str,
+            "Units": _to_str(units),
+            "Description": _to_str(desc),
+        })
 
     with h5py.File(hdf5_path, "r") as hf:
         hf.visititems(append_dset)

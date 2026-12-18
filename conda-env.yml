@@ -31,5 +31,6 @@ dependencies:
     # spurt isn't on conda-forge; only installable via pip (from GitHub in the
     # Dockerfile, since there's no PyPI release either).
     - spurt>=0.1.0
-    # conda-forge only has dolphin 0.42.8; use the GitHub tag until it catches up.
-    - git+https://github.com/isce-framework/dolphin@v0.43.1
+    # conda-forge lags behind (dolphin 0.42.8, opera-utils 0.25.9): use the GitHub tags.
+    - git+https://github.com/opera-adt/opera-utils@v0.26.0
+    - git+https://github.com/isce-framework/dolphin@v0.43.3

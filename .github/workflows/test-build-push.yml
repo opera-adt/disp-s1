@@ -19,7 +19,7 @@ jobs:
           - label: Latest
             tag: "main"
           - label: Last Release
-            tag: v0.42.2
+            tag: v0.43.3
 
       fail-fast: false
     name: ${{ matrix.os }} • ${{ matrix.dolphin.label }}

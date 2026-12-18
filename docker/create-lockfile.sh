@@ -8,6 +8,8 @@ set -o pipefail
 readonly HELP='usage: ./create-lockfile.sh --file ENVFILE [--pkgs PACKAGE ...] > specfile.txt
 
 Create a conda lockfile from an environment YAML file and additional packages for reproducible environments.
+The "pip:" section of the YAML file is ignored: an explicit lockfile can only hold conda
+packages, and what is in the "pip:" section is installed from the Dockerfile.
 
 options:
 --file ENVFILE    Specify a YAML file containing package specifications.
@@ -28,11 +30,18 @@ install_packages() {
         PKGS_ARGS=""
     fi
 
+    # Without the "pip:" section (everything before it is the conda dependencies).
+    local CONDA_ONLY
+    CONDA_ONLY=$(mktemp --suffix=.yml)
+    trap 'rm -f "$CONDA_ONLY"' RETURN
+    sed '/^  - pip:/,$d' "$ENVFILE" > "$CONDA_ONLY"
+    FILE_ARG="--file /tmp/$(basename "$ENVFILE")"
+
     # Get concretized package list.
     local PKGLIST
     PKGLIST=$(docker run --rm --network=host \
-        -v "$ENVFILE:/tmp/$(basename "$ENVFILE"):ro" \
-        mambaorg/micromamba:1.5.8 bash -c "\
+        -v "$CONDA_ONLY:/tmp/$(basename "$ENVFILE"):ro" \
+        mambaorg/micromamba:2.10.0 bash -c "\
             micromamba install -y -n base $FILE_ARG $PKGS_ARGS > /dev/null && \
             micromamba env export --explicit")
 

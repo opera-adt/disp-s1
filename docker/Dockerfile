@@ -2,7 +2,7 @@
 ARG BASE=ubuntu:22.04@sha256:7a57c69fe1e9d5b97c5fe649849e79f2cfc3bf11d10bbd5218b4eb61716aebe6
 
 # bring in the micromamba image so we can copy files from it
-FROM mambaorg/micromamba:1.5.8@sha256:475730daef12ff9c0733e70092aeeefdf4c373a584c952dac3f7bdb739601990 AS micromamba
+FROM mambaorg/micromamba:2.10.0@sha256:e1476182cd40eb1f7c0cfae4adec9bfd78f3d7f05c61368306abfdc8939c1198 AS micromamba
 
 FROM $BASE
 
@@ -73,7 +73,7 @@ ARG MAMBA_DOCKERFILE_ACTIVATE=1
 # not on conda-forge yet (0.25.9), so it is installed from the GitHub tag.
 RUN pip install git+https://github.com/isce-framework/spurt@v0.1.1
 RUN pip install --no-deps git+https://github.com/opera-adt/opera-utils@v0.26.0
-RUN pip install --no-deps git+https://github.com/isce-framework/dolphin@v0.43.3
+RUN pip install --no-deps git+https://github.com/isce-framework/dolphin@v1.0
 
 COPY --chown=$MAMBA_USER:$MAMBA_USER . .
 RUN python -m pip install --no-deps .

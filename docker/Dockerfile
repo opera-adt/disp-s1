@@ -73,7 +73,7 @@ ARG MAMBA_DOCKERFILE_ACTIVATE=1
 # not on conda-forge yet (0.25.9), so it is installed from the GitHub tag.
 RUN pip install git+https://github.com/isce-framework/spurt@v0.1.1
 RUN pip install --no-deps git+https://github.com/opera-adt/opera-utils@v0.26.0
-RUN pip install --no-deps git+https://github.com/isce-framework/dolphin@v1.0
+RUN pip install --no-deps git+https://github.com/isce-framework/dolphin@v1.0.0
 
 COPY --chown=$MAMBA_USER:$MAMBA_USER . .
 RUN python -m pip install --no-deps .

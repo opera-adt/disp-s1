@@ -47,4 +47,4 @@ dependencies:
     # conda-forge lags behind (dolphin 0.42.8, opera-utils 0.25.9): use the GitHub tags.
     # opera-utils 0.26.0 is needed for the compressed-SLC orbit fix (opera-utils #232).
     - git+https://github.com/opera-adt/opera-utils@v0.26.0
-    - git+https://github.com/isce-framework/dolphin@v1.0
+    - git+https://github.com/isce-framework/dolphin@v1.0.0

@@ -33,9 +33,9 @@ install_packages() {
     # Without the "pip:" section (everything before it is the conda dependencies).
     local CONDA_ONLY
     CONDA_ONLY=$(mktemp --suffix=.yml)
-    trap 'rm -f "$CONDA_ONLY"' RETURN
     sed '/^  - pip:/,$d' "$ENVFILE" > "$CONDA_ONLY"
-    FILE_ARG="--file /tmp/$(basename "$ENVFILE")"
+    # mktemp makes it readable only by this user, but the container runs as another one
+    chmod a+r "$CONDA_ONLY"
 
     # Get concretized package list.
     local PKGLIST
@@ -51,6 +51,7 @@ install_packages() {
         sed -u 4q
         sort
     )
+    rm -f "$CONDA_ONLY"
 }
 
 main() {

@@ -26,7 +26,7 @@ dependencies:
   - tophu
   # - cxx-compiler # for whirlwind
   - rich  # opera_utils.missing_data imports this but doesn't declare it as a dep
-  - opera-utils>=0.25.9  # dolphin>=0.42.7 needs is_remote_url (added in 0.25.7); 0.26.0 below
+  - opera-utils>=0.25.9  # dolphin>=0.42.7 needs is_remote_url (added in 0.25.7); 0.26.0 comes from the GitHub tag below
   # dolphin (installed from its GitHub tag, with --no-deps, in the pip section) needs these
   # as conda packages, since the explicit lockfile can't hold pip-installed packages:
   - h5py>=3.6
@@ -44,7 +44,8 @@ dependencies:
     # spurt isn't on conda-forge; only installable via pip (from GitHub in the
     # Dockerfile, since there's no PyPI release either).
     - spurt>=0.1.0
-    # conda-forge lags behind (dolphin 0.42.8, opera-utils 0.25.9): use the GitHub tags.
-    # opera-utils 0.26.0 is needed for the compressed-SLC orbit fix (opera-utils #232).
+    # conda-forge only has dolphin 0.43.1 and opera-utils 0.25.9 (0.26.0 is still being
+    # published): use the GitHub tags until it catches up.
+    # opera-utils 0.26.0 has the compressed-SLC orbit fix (opera-utils #232).
     - git+https://github.com/opera-adt/opera-utils@v0.26.0
     - git+https://github.com/isce-framework/dolphin@v1.0.0

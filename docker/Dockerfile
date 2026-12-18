@@ -69,8 +69,9 @@ RUN micromamba install --yes --channel conda-forge -n base -f /tmp/specfile.txt 
 # https://github.com/mamba-org/micromamba-docker#running-commands-in-dockerfile-within-the-conda-environment
 ARG MAMBA_DOCKERFILE_ACTIVATE=1
 # spurt isn't on conda-forge or PyPI; only installable via pip from GitHub.
-# dolphin's dependencies come from specfile.txt (conda-forge). opera-utils 0.26.0 is
-# not on conda-forge yet (0.25.9), so it is installed from the GitHub tag.
+# dolphin's dependencies come from specfile.txt (conda-forge). dolphin 1.0.0 and
+# opera-utils 0.26.0 are not on conda-forge yet (0.43.1 and 0.25.9), so they are
+# installed from the GitHub tags.
 RUN pip install git+https://github.com/isce-framework/spurt@v0.1.1
 RUN pip install --no-deps git+https://github.com/opera-adt/opera-utils@v0.26.0
 RUN pip install --no-deps git+https://github.com/isce-framework/dolphin@v1.0.0
